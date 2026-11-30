@@ -62,6 +62,7 @@ CUSTOM_TYPES = [
     "lore_branch_id_t",
     "lore_repository_id_t",
     "lore_instance_id_t",
+    "lore_scope_id_t",
     "lore_bytes_t",
     "lore_binary_t",
     "lore_event_t",
@@ -88,6 +89,7 @@ GENERIC_PARAM_NAMES = (
     "LoreRepositoryId",
     "LoreInstanceId",
     "LorePartition",
+    "LoreScopeId",
 )
 GENERIC_PARAMS = ", ".join(GENERIC_PARAM_NAMES)
 
@@ -188,6 +190,20 @@ def _native_async_functions(visitor):
     }
 
 
+def _event_data_types(visitor):
+    """Event tag value (e.g. `SCOPE_CREATE`) -> C type of its data struct.
+
+    Read from the data union in `lore_event_t`, whose members are named after
+    the tags. Several tags can share one struct (the `SCOPE_*` tags all carry
+    `lore_scope_event_data_t`), so the type can't be derived from the tag name.
+    """
+    return {
+        name.upper(): c_type
+        for c_type, name, _, _ in visitor.types.get("lore_event_t", [])
+        if c_type.endswith("_event_data_t")
+    }
+
+
 def build_augmented(visitor):
     """Return Jinja globals derived from the parsed header.
 
@@ -202,6 +218,7 @@ def build_augmented(visitor):
         custom_types                  - types with hand-written wrappers
         native_types                  - C scalar types
         cToJsTypeMap                  - C -> TypeScript type lookup
+        event_data_types              - event tag value -> data struct C type
     """
     array_types = _detect_in(visitor.types, visitor)
     event_array_types = _detect_in(visitor.events, visitor)
@@ -216,4 +233,5 @@ def build_augmented(visitor):
         "custom_types": CUSTOM_TYPES,
         "native_types": NATIVE_TYPES,
         "cToJsTypeMap": _build_c_to_js_type_map(visitor),
+        "event_data_types": _event_data_types(visitor),
     }

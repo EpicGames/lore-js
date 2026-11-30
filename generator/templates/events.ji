@@ -17,7 +17,7 @@ For instance, for the the struct `lore_auth_url_event_data_t`
 
 The result is:
 
-    export interface LoreAuthUrlEventData<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> {
+    export interface LoreAuthUrlEventData<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> {
       url: LoreString;
     }
 
@@ -26,13 +26,13 @@ The result is:
   {% if struct_type in array_type_map %}
     {# Auto-generated `_array_t` alias. Element/FFI info lives in generator/registry.py. #}
     {% set arr = array_type_map[struct_type] %}
-    export type {{ arr.js_class }}<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> =
+    export type {{ arr.js_class }}<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> =
       {% if arr.ptr_field_comments %}
         /** {{ "\n".join(arr.ptr_field_comments) }} */
       {% endif %}
       {{ arr.js_inner_type }}[];
   {% else %}
-    export interface {{ pascal_case(struct_type.removesuffix("_t")) }}<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> {
+    export interface {{ pascal_case(struct_type.removesuffix("_t")) }}<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> {
       {% for field in struct_fields %}
           {% if cToJsTypeMap[field.0] %}
               {% if field.0 == "uint8_t" and field.1 == "data"%}
@@ -41,14 +41,14 @@ The result is:
                 {% set field_js_type = cToJsTypeMap[field.0] %}
             {% endif %}
           {% elif field.0.endswith("_array_t") %}
-              {% set field_js_type = pascal_case(field.0.removesuffix("_t")) + "<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>" %}
+              {% set field_js_type = pascal_case(field.0.removesuffix("_t")) + "<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>" %}
           {% elif field.0.endswith("_t") %}
               {% set field_js_type = pascal_case(field.0.removesuffix("_t")) %}
           {% else %}
               {% set field_js_type = field.0 %}
           {% endif %}
           {% if field_js_type.endswith("EventData")%}
-              {% set field_js_type = field_js_type + "<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>" %}
+              {% set field_js_type = field_js_type + "<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>" %}
           {% endif %}
           {% if field.3 %}
             /** {{ "\n".join(field.3) }} */
@@ -67,20 +67,20 @@ The result is:
 
 Export a type map from LoreEventTag enum values to the corresponding event type definition.
 
-    export type LoreEventTagLoreEventMap<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> = {
-      [LoreEventTag.PROGRESS]: LoreProgressEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>;
-      [LoreEventTag.ERROR]: LoreErrorEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>;
-      [LoreEventTag.COMPLETE]: LoreCompleteEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>;
-      [LoreEventTag.METADATA]: LoreMetadataEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>;
+    export type LoreEventTagLoreEventMap<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> = {
+      [LoreEventTag.PROGRESS]: LoreProgressEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>;
+      [LoreEventTag.ERROR]: LoreErrorEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>;
+      [LoreEventTag.COMPLETE]: LoreCompleteEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>;
+      [LoreEventTag.METADATA]: LoreMetadataEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>;
       // [...]
     };
 
 #}
-export type LoreEventTagLoreEventMap<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> = {
+export type LoreEventTagLoreEventMap<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> = {
   {% for enum_name, enum_values in symbols.enums.items() %}
     {% if enum_name == 'lore_event_tag_t' %}
       {% for value, number in enum_values %}
-        [LoreEventTag.{{value}}]: Lore{{pascal_case(value.lower())}}Event<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>;
+        [LoreEventTag.{{value}}]: Lore{{pascal_case(value.lower())}}Event<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>;
       {% endfor %}
     {% endif %}
   {% endfor %}
@@ -171,7 +171,7 @@ export type LoreEventFFI = { userContext: number } & (
         | {
           tag: LoreEventTag.{{value}};
           /** Event payload, decoded lazily from native memory. Accessible only inside the event callback. */
-          data: Lore{{pascal_case(value.lower())}}EventData<LoreContextBinary, LoreHashBinary, LoreBranchIdBinary, LoreRepositoryIdBinary>;
+          data: {{ pascal_case(event_data_types[value].removesuffix("_t")) }}<LoreContextBinary, LoreHashBinary, LoreBranchIdBinary, LoreRepositoryIdBinary, LoreInstanceIdBinary, LorePartitionBinary, LoreScopeIdBinary>;
           /** Decodes the full event payload and returns a JS-owned copy that stays valid after the callback returns. Must be called inside the event callback. */
           clone: () => Lore{{pascal_case(value.lower())}}Event;
         }
@@ -218,17 +218,17 @@ export declare interface LoreEventCallbackConfig {
 
 Export Lore*Event types.
 
-    export type LoreProgressEvent<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> = {
+    export type LoreProgressEvent<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> = {
           tag: LoreEventTag.PROGRESS;
           tagName: "progress";
           userContext?: number;
-          data: LoreProgressEventData<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>;
+          data: LoreProgressEventData<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>;
     };
-    export type LoreErrorEvent<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> = {
+    export type LoreErrorEvent<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> = {
           tag: LoreEventTag.ERROR;
           tagName: "error";
           userContext?: number;
-          data: LoreErrorEventData<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>;
+          data: LoreErrorEventData<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>;
     };
     // [...]
 
@@ -237,11 +237,11 @@ Export Lore*Event types.
 {% for enum_name, enum_values in symbols.enums.items() %}
   {% if enum_name == 'lore_event_tag_t' %}
     {% for value, number in enum_values %}
-      export type Lore{{pascal_case(value.lower())}}Event<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> = {
+      export type Lore{{pascal_case(value.lower())}}Event<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> = {
         userContext?: number;
         tag: LoreEventTag.{{value}};
         tagName: "{{camel_case(value.lower())}}";
-        data: Lore{{pascal_case(value.lower())}}EventData<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>;
+        data: {{ pascal_case(event_data_types[value].removesuffix("_t")) }}<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>;
       }
     {% endfor %}
   {% endif %}
@@ -251,26 +251,26 @@ Export Lore*Event types.
 
 Export a union type LoreEvent with tag or tag_name as type discriminator.
 
-    export type LoreEvent<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string>
-     = LoreProgressEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition> | LoreErrorEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition> | //...
+    export type LoreEvent<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string>
+     = LoreProgressEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId> | LoreErrorEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId> | //...
 
 #}
-export type LoreEvent<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> = 
+export type LoreEvent<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> = 
 {% for enum_name, enum_values in symbols.enums.items() %}
   {% if enum_name == 'lore_event_tag_t' %}
     {% for value, number in enum_values %}
-      | Lore{{pascal_case(value.lower())}}Event<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>
+      | Lore{{pascal_case(value.lower())}}Event<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>
     {% endfor %}
   {% endif %}
 {% endfor %}
 
 {# Export an overloaded type guard function.
 
-  export function isEventType<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string>(e: LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>, t: LoreEventTag.ERROR): e is LoreErrorEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>;
-  export function isEventType<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string>(e: LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>, t: LoreEventTag.LOG): e is LoreLogEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>;
-  export function isEventType<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string>(e: LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>, t: LoreEventTag.COMPLETE): e is LoreCompleteEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>;
+  export function isEventType<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string>(e: LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>, t: LoreEventTag.ERROR): e is LoreErrorEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>;
+  export function isEventType<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string>(e: LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>, t: LoreEventTag.LOG): e is LoreLogEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>;
+  export function isEventType<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string>(e: LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>, t: LoreEventTag.COMPLETE): e is LoreCompleteEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>;
   // ...
-  export function isEventType<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string>(e: LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>, t: LoreEventTag): e is LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition> {
+  export function isEventType<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string>(e: LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>, t: LoreEventTag): e is LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId> {
     return e.tag === t || e.tagName === LoreEventTagTagNameMap[t]
   }
 
@@ -279,11 +279,11 @@ export type LoreEvent<LoreContext = string, LoreHash = string, LoreBranchId = st
 {% for enum_name, enum_values in symbols.enums.items() %}
   {% if enum_name == 'lore_event_tag_t' %}
     {% for value, number in enum_values %}
-export function isEventType<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string>(e: LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>, t: LoreEventTag.{{value}}): e is Lore{{pascal_case(value.lower())}}Event<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>;
+export function isEventType<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string>(e: LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>, t: LoreEventTag.{{value}}): e is Lore{{pascal_case(value.lower())}}Event<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>;
     {% endfor %}
   {% endif %}
 {% endfor %}
-export function isEventType<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string>(e: LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>, t: LoreEventTag): e is LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition> {
+export function isEventType<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string>(e: LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>, t: LoreEventTag): e is LoreEvent<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId> {
   return e.tag === t || e.tagName === LoreEventTagTagNameMap[t]
 }
 
@@ -308,6 +308,7 @@ export interface IDatatypeConvertOptions {
   loreBranchId?: string[];
   loreRepositoryId?: string[];
   loreInstanceId?: string[];
+  loreScopeId?: string[];
   loreBytes?: string[];
   loreBinary?: string[];
   loreMetadata?: string[];
@@ -342,7 +343,7 @@ export const loreEventTagLoreConversionTypesMap = {
         [LoreEventTag.{{value}}]: {{
           utils.generate_lore_conversion_types(
             (symbols.events.items() | list) + (symbols.types.items() | list),
-            "lore_" + value.lower() + "_event_data_t",
+            event_data_types[value],
             symbols.enums.items(),
             symbols
           )
@@ -397,7 +398,7 @@ const convertStringEnumValues = (data: any, conversionConfig: IDatatypeConvertOp
   return data;
 }
 
-const findLoreEventType = (event: LoreEvent<any, any, any, any, any, any>) => {
+const findLoreEventType = (event: LoreEvent<any, any, any, any, any, any, any>) => {
   if (event.tag) return event.tag;
   if (TagNameLoreEventTagMap[event.tagName]) return TagNameLoreEventTagMap[event.tagName];
   throw new Error("Invalid LoreEvent");
@@ -522,6 +523,15 @@ const convertBinaryValuesToClonable = (data: any, conversionConfig: IDatatypeCon
       }
     }
   });
+  conversionConfig.loreScopeId?.forEach((field) => {
+    if (isValueDefined(data, field)) {
+      if (Array.isArray(data[field])) {
+        data[field] = data[field].map((element) => element.toString());
+      } else {
+        data[field] = data[field].toString();
+      }
+    }
+  });
   conversionConfig.loreBoolean?.forEach((field) => {
     if (isValueDefined(data, field)) {
       if (Array.isArray(data[field])) {
@@ -533,7 +543,7 @@ const convertBinaryValuesToClonable = (data: any, conversionConfig: IDatatypeCon
   });
   conversionConfig.loreMetadata?.forEach((field) => {
     if (isValueDefined(data, field)) {
-      const value = data[field] as LoreMetadata<LoreContextBinary, LoreHashBinary, LoreBranchIdBinary, LoreRepositoryIdBinary, LoreInstanceIdBinary, LorePartitionBinary>;
+      const value = data[field] as LoreMetadata<LoreContextBinary, LoreHashBinary, LoreBranchIdBinary, LoreRepositoryIdBinary, LoreInstanceIdBinary, LorePartitionBinary, LoreScopeIdBinary>;
       switch (value.tag) {
         case LoreMetadataType.ADDRESS:
           value.data = {
@@ -560,7 +570,7 @@ const convertBinaryValuesToClonable = (data: any, conversionConfig: IDatatypeCon
 }
 
 {# Turns a LoreEvent into a clonable LoreEvent by turning all the lazy loadable data into simple data types #}
-export const toClonableLoreEvent = <T extends LoreEvent<LoreContextBinary, LoreHashBinary, LoreBranchIdBinary, LoreRepositoryIdBinary, LoreInstanceIdBinary, LorePartitionBinary>>(event: T): LoreEventTagLoreEventMap<string, string, string, string, string>[T["tag"]] => {
+export const toClonableLoreEvent = <T extends LoreEvent<LoreContextBinary, LoreHashBinary, LoreBranchIdBinary, LoreRepositoryIdBinary, LoreInstanceIdBinary, LorePartitionBinary, LoreScopeIdBinary>>(event: T): LoreEventTagLoreEventMap<string, string, string, string, string>[T["tag"]] => {
   const eventType = findLoreEventType(event);
   const conversionConfig = loreEventTagLoreConversionTypesMap[eventType];
   convertBinaryValuesToClonable(event.data, conversionConfig);

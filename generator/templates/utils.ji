@@ -70,6 +70,7 @@
     {{ generate_conversion_type("loreBranchId", ns.struct_fields, "lore_branch_id_t") }}
     {{ generate_conversion_type("loreRepositoryId", ns.struct_fields, "lore_repository_id_t") }}
     {{ generate_conversion_type("loreInstanceId", ns.struct_fields, "lore_instance_id_t") }}
+    {{ generate_conversion_type("loreScopeId", ns.struct_fields, "lore_scope_id_t") }}
     {{ generate_conversion_type("loreBytes", ns.struct_fields, "lore_bytes_t") }}
     {{ generate_conversion_type("loreBinary", ns.struct_fields, "lore_binary_t") }}
     {{ generate_conversion_type("loreMetadata", ns.struct_fields, "lore_metadata_t") }}
@@ -181,6 +182,8 @@
     LoreRepositoryIdInternal,
     LoreInstanceIdBinary,
     LoreInstanceIdInternal,
+    LoreScopeIdBinary,
+    LoreScopeIdInternal,
     LoreMetadata,
     LoreBoolean,
     LoreFnResponseCode

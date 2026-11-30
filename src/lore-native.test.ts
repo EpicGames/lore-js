@@ -935,8 +935,8 @@ describe("lore-js-sdk", () => {
 
       expect(isEventType(logEventSDK, LoreEventTag.LOG)).toBe(true);
       expect(isEventType(logEventJSON, LoreEventTag.LOG)).toBe(true);
-      expect(isEventType(logEventSDK, LoreEventTag.ERROR)).toBe(false);
-      expect(isEventType(logEventJSON, LoreEventTag.ERROR)).toBe(false);
+      expect(isEventType(logEventSDK, LoreEventTag.COMPLETE)).toBe(false);
+      expect(isEventType(logEventJSON, LoreEventTag.COMPLETE)).toBe(false);
     });
   });
 

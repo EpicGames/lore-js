@@ -161,6 +161,10 @@ const toLoreRepositoryId = (repositoryId: LoreRepositoryIdInternal): LoreReposit
   return toLorePartition(repositoryId) as LoreRepositoryIdBinary;
 }
 
+const toLoreScopeId = (scopeId: LoreScopeIdInternal): LoreScopeIdBinary => {
+  return toLoreContext(scopeId) as LoreScopeIdBinary;
+}
+
 const toLoreInstanceId = (instanceId: LoreInstanceIdInternal): LoreInstanceIdBinary => {
   instanceId.toString = function() { return byteArrayToHexString(this.data); };
   (instanceId as any).toJSON = function() { return this.toString(); };
@@ -208,6 +212,9 @@ const convertToLoreDatatype = (args: any, convertOptions: IDatatypeConvertOption
   });
   convertOptions.loreInstanceId?.filter((key) => isValueDefined(convertedArgs, key)).forEach((loreInstanceId) => {
     convertedArgs[loreInstanceId] = toLoreIdInternal(convertedArgs[loreInstanceId]);
+  });
+  convertOptions.loreScopeId?.filter((key) => isValueDefined(convertedArgs, key)).forEach((loreScopeId) => {
+    convertedArgs[loreScopeId] = toLoreIdInternal(convertedArgs[loreScopeId]);
   });
   convertOptions.loreAddress?.filter((key) => isValueDefined(convertedArgs, key)).forEach((loreAddress) => {
     convertedArgs[loreAddress] = {
@@ -310,6 +317,11 @@ const convertFromLoreDatatype = (args: any, convertOptions: IDatatypeConvertOpti
       ? convertedArgs[loreInstanceId].map((item) => toLoreInstanceId(item))
       : toLoreInstanceId(convertedArgs[loreInstanceId]);
   });
+  convertOptions.loreScopeId?.filter((key) => isValueDefined(convertedArgs, key)).forEach((loreScopeId) => {
+    convertedArgs[loreScopeId] = Array.isArray(convertedArgs[loreScopeId])
+      ? convertedArgs[loreScopeId].map((item) => toLoreScopeId(item))
+      : toLoreScopeId(convertedArgs[loreScopeId]);
+  });
   convertOptions.loreMetadata?.filter((key) => isValueDefined(convertedArgs, key)).forEach((loreMetadata) => {
     convertedArgs[loreMetadata] = parseMetadata(convertedArgs[loreMetadata]);
   });
@@ -393,7 +405,7 @@ const parseEvent = <T extends LoreEventTag>(
           tag: this.tag,
           tagName: LoreEventTagTagNameMap[this.tag],
           data: (this as any).data,
-        } as LoreEvent<LoreContextBinary, LoreHashBinary, LoreBranchIdBinary, LoreRepositoryIdBinary, LoreInstanceIdBinary, LorePartitionBinary>) as LoreEventTagLoreEventMap[T];
+        } as LoreEvent<LoreContextBinary, LoreHashBinary, LoreBranchIdBinary, LoreRepositoryIdBinary, LoreInstanceIdBinary, LorePartitionBinary, LoreScopeIdBinary>) as LoreEventTagLoreEventMap[T];
       }
     };
     {# Define a lazy-evaluated .data property #}
@@ -430,7 +442,7 @@ const parseEvent = <T extends LoreEventTag>(
    `value.data` is the Koffi Union decoded from the struct; only the member named
    by `tag` is valid, and it is read eagerly here so the result does not depend on
    the event memory staying alive. #}
-const parseMetadata = (value: any): LoreMetadata<LoreContextBinary, LoreHashBinary, LoreBranchIdBinary, LoreRepositoryIdBinary, LoreInstanceIdBinary, LorePartitionBinary> => {
+const parseMetadata = (value: any): LoreMetadata<LoreContextBinary, LoreHashBinary, LoreBranchIdBinary, LoreRepositoryIdBinary, LoreInstanceIdBinary, LorePartitionBinary, LoreScopeIdBinary> => {
   const tag: LoreMetadataType = value?.tag;
   const union = value?.data;
   switch(tag) {
@@ -442,7 +454,7 @@ const parseMetadata = (value: any): LoreMetadata<LoreContextBinary, LoreHashBina
         data: {
           hash: toLoreHash(addressRaw.hash),
           context: toLoreContext(addressRaw.context),
-        } as LoreAddress<LoreContextBinary, LoreHashBinary, LoreBranchIdBinary, LoreRepositoryIdBinary, LoreInstanceIdBinary, LorePartitionBinary>,
+        } as LoreAddress<LoreContextBinary, LoreHashBinary, LoreBranchIdBinary, LoreRepositoryIdBinary, LoreInstanceIdBinary, LorePartitionBinary, LoreScopeIdBinary>,
       };
     }
     case LoreMetadataType.BOOLEAN:
@@ -508,7 +520,7 @@ const loreEventTagDatatypeMap = {
   {% for enum_name, enum_values in symbols.enums.items() %}
     {% if enum_name == 'lore_event_tag_t' %}
       {% for value, number in enum_values %}
-        [LoreEventTag.{{value}}]: Lore{{pascal_case(value.lower())}}EventDataStruct,
+        [LoreEventTag.{{value}}]: {{ pascal_case(event_data_types[value].removesuffix("_t")) }}Struct,
       {% endfor %}
     {% endif %}
   {% endfor %}

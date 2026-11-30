@@ -44,12 +44,14 @@ export type LoreBranchIdInternal = LoreContextInternal;
 export type LoreBranchIdBinary = LoreContextBinary;
 export type LoreRepositoryIdInternal = LorePartitionInternal;
 export type LoreRepositoryIdBinary = LorePartitionBinary;
+export type LoreScopeIdInternal = LoreContextInternal;
+export type LoreScopeIdBinary = LoreContextBinary;
 
 export interface LoreAddressInternal {
   hash: LoreHashInternal;
   context: LoreContextInternal;
 }
-export interface LoreAddress<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> {
+export interface LoreAddress<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> {
   hash: LoreHash;
   context: LoreContext;
 }
@@ -68,7 +70,7 @@ For instance, for the `struct lore_config_t`
 
 the result is:
 
-    export interface LoreConfig<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> {
+    export interface LoreConfig<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> {
       correlationId?: LoreString;
       fileCountLimit?: number;
       fileSizeLimit?: number;
@@ -80,13 +82,13 @@ the result is:
       {% if struct_type in array_type_map %}
         {# Auto-generated `_array_t` alias. Element/FFI info lives in generator/registry.py. #}
         {% set arr = array_type_map[struct_type] %}
-        export type {{ arr.js_class }}<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> =
+        export type {{ arr.js_class }}<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> =
           {% if arr.ptr_field_comments %}
             /** {{ "\n".join(arr.ptr_field_comments) }} */
           {% endif %}
           {{ arr.js_inner_type }}[];
       {% else %}
-        export interface {{ pascal_case(struct_type.removesuffix("_t")) }}<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> {
+        export interface {{ pascal_case(struct_type.removesuffix("_t")) }}<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> {
           {% for field in struct_fields %}
               {% if cToJsTypeMap[field.0] %}
                   {% if field.0 == "uint8_t" and field.1 == "data"%}
@@ -95,7 +97,7 @@ the result is:
                     {% set field_js_type = cToJsTypeMap[field.0] %}
                 {% endif %}
               {% elif field.0.endswith("_array_t") %}
-                  {% set field_js_type = pascal_case(field.0.removesuffix("_t")) + "<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition>" %}
+                  {% set field_js_type = pascal_case(field.0.removesuffix("_t")) + "<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId>" %}
               {% elif field.0.endswith("_t") %}
                   {% set field_js_type = pascal_case(field.0.removesuffix("_t")) %}
               {% else %}
@@ -122,13 +124,13 @@ the result is:
 
 {# Export more types that have a custom mapping between Lore C types and JS types #}
 
-export type LoreBytes<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> = Uint8Array;
+export type LoreBytes<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> = Uint8Array;
 
-export type LoreBinary<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> = Uint8Array;
+export type LoreBinary<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> = Uint8Array;
 
 {# Export Lore metadata union Typescript type #}
-export type LoreMetadata<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string> =
-  { tag: LoreMetadataType.ADDRESS, tagName: "address", data: LoreAddress<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition> } |
+export type LoreMetadata<LoreContext = string, LoreHash = string, LoreBranchId = string, LoreRepositoryId = string, LoreInstanceId = string, LorePartition = string, LoreScopeId = string> =
+  { tag: LoreMetadataType.ADDRESS, tagName: "address", data: LoreAddress<LoreContext, LoreHash, LoreBranchId, LoreRepositoryId, LoreInstanceId, LorePartition, LoreScopeId> } |
   { tag: LoreMetadataType.BOOLEAN, tagName: "boolean", data: LoreBoolean } |
   { tag: LoreMetadataType.BINARY, tagName: "binary", data: LoreBinary } |
   { tag: LoreMetadataType.CONTEXT, tagName: "context", data: LoreContext } |

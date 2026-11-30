@@ -40,6 +40,8 @@ export const LoreBranchIdStruct = koffi.alias("LoreBranchId", "LoreContext");
 
 export const LoreRepositoryIdStruct = koffi.alias("LoreRepositoryId", "LorePartition");
 
+export const LoreScopeIdStruct = koffi.alias("LoreScopeId", "LoreContext");
+
 export const LoreInstanceIdStruct = koffi.struct("LoreInstanceId", {
   data: "uint8_t[16]",
 });
