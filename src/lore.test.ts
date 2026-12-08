@@ -12,8 +12,12 @@ import {
   beforeAll,
 } from "vitest";
 import { randomUUID } from "crypto";
-import { lore } from "@lore-vcs/sdk";
-import { LoreEventTag, LoreLogLevel } from "@lore-vcs/sdk/types/enums";
+import { lore, LoreError } from "@lore-vcs/sdk";
+import {
+  LoreErrorCode,
+  LoreEventTag,
+  LoreLogLevel,
+} from "@lore-vcs/sdk/types/enums";
 import {
   isEventType,
   LoreEvent,
@@ -659,4 +663,30 @@ describe("lore-js-sdk-fluent", () => {
       }
     }
   );
+
+  test("cancel token cancels a fluent call started with a cancelled token", async () => {
+    const token = lore.cancelTokenCreate();
+    expect(token).toBeGreaterThan(0);
+
+    try {
+      lore.cancel(token);
+
+      let caught: unknown;
+      try {
+        await lore
+          .repositoryStatus({ ...globalArgs, cancelToken: token }, { scan: true })
+          .collectAsync();
+      } catch (err) {
+        caught = err;
+      }
+
+      expect(caught).toBeInstanceOf(LoreError);
+      expect((caught as LoreError).returnCode).toBe(LoreErrorCode.CANCELLED);
+      expect((caught as LoreError).errorDetail?.errorCode).toBe(
+        LoreErrorCode.CANCELLED
+      );
+    } finally {
+      lore.cancelTokenDestroy(token);
+    }
+  });
 });

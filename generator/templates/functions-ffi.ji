@@ -205,4 +205,14 @@ export const loreSetCompressionLevel = lib.func("lore_set_compression_level", "i
 
 export const loreVersion = lib.func("lore_version", "char*", []);
 
+export const loreCancelTokenCreate = lib.func("lore_cancel_token_create", "lore_cancel_token_t", []);
+
+export const loreCancel = lib.func("lore_cancel", "void", [
+  "lore_cancel_token_t",
+]);
+
+export const loreCancelTokenDestroy = lib.func("lore_cancel_token_destroy", "void", [
+  "lore_cancel_token_t",
+]);
+
 export const loadFunctionsFFI = () => {};

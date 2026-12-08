@@ -15,6 +15,7 @@ import {
 import { lore } from "@lore-vcs/sdk/native";
 import { randomUUID } from "crypto";
 import {
+  LoreErrorCode,
   LoreEventTag,
   LoreFileAction,
   LoreLogLevel,
@@ -2723,6 +2724,7 @@ describe("lore-js-sdk", () => {
               remoteWrite: false,
               localCache: false,
               fixedSizeChunk: 0,
+              remoteQuery: false,
             },
           ],
         },
@@ -2793,6 +2795,38 @@ describe("lore-js-sdk", () => {
       );
       printLogsIfLoreCallFailed(closeRes);
       expect(closeRes).toBe(0);
+    });
+  });
+
+  describe("cancel token", () => {
+    test("should cancel a call started with a cancelled token", async () => {
+      const token = lore.cancelTokenCreate();
+      expect(token).toBeGreaterThan(0);
+
+      try {
+        lore.cancel(token);
+
+        let completeStatus: number | undefined;
+        let completeErrorCode: number | undefined;
+        const status = await lore.repositoryStatus(
+          { ...globalArgs, cancelToken: token },
+          { scan: true },
+          {
+            callback: (event) => {
+              if (event.tag === LoreEventTag.COMPLETE) {
+                completeStatus = event.data.status;
+                completeErrorCode = event.data.error.errorCode;
+              }
+            },
+          }
+        );
+
+        expect(status).toBe(LoreErrorCode.CANCELLED);
+        expect(completeStatus).toBe(LoreErrorCode.CANCELLED);
+        expect(completeErrorCode).toBe(LoreErrorCode.CANCELLED);
+      } finally {
+        lore.cancelTokenDestroy(token);
+      }
     });
   });
 });

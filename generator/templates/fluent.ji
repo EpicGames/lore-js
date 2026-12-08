@@ -394,6 +394,9 @@ export const lore = {
   setCompressionMode: (mode: LoreCompressionMode) => loreInternal.setCompressionMode(mode),
   setCompressionLevel: (level: number) => loreInternal.setCompressionLevel(level),
   version: () => loreInternal.version(),
+  cancelTokenCreate: (): LoreCancelToken => loreInternal.cancelTokenCreate(),
+  cancel: (token: LoreCancelToken): void => loreInternal.cancel(token),
+  cancelTokenDestroy: (token: LoreCancelToken): void => loreInternal.cancelTokenDestroy(token),
   globalCallback: <T extends LoreEventTag>(event: T, callback: (event: LoreEventFFITyped<T>) => void) => {
     if (!lore[STATE].eventSubcriptions[event]) {
       lore[STATE].eventSubcriptions[event] = new Set<LoreEventCallbackFunction>();

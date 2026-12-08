@@ -7,6 +7,7 @@
 {# Export helper types #}
 export type LoreFnResponseCode = number;
 export type LoreBoolean = boolean;
+export type LoreCancelToken = number;
 
 {# Export types that have a custom mapping between Lore C types and JS types #}
 export type LoreString = string;

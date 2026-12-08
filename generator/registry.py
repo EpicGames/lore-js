@@ -24,6 +24,7 @@ C_TO_JS_NATIVE_MAP = {
     "int64_t": "number",
     "int": "number",
     "lore_node_id_t": "number",
+    "lore_cancel_token_t": "LoreCancelToken",
     "char*": "string",
     "void*": "Uint8Array",
 }
@@ -45,6 +46,9 @@ IGNORED_FUNCTIONS = [
     "lore_log_configure",
     "lore_set_compression_mode",
     "lore_set_compression_level",
+    "lore_cancel_token_create",
+    "lore_cancel",
+    "lore_cancel_token_destroy",
 ]
 
 # Functions that register a long-running Koffi callback listener — these can

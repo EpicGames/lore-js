@@ -784,4 +784,7 @@ export const lore = {
     setCompressionMode: (mode: LoreCompressionMode) => loreSetCompressionMode(mode),
     setCompressionLevel: (level: number) => loreSetCompressionLevel(level),
     version: () => loreVersion(),
+    cancelTokenCreate: (): LoreCancelToken => loreCancelTokenCreate(),
+    cancel: (token: LoreCancelToken): void => loreCancel(token),
+    cancelTokenDestroy: (token: LoreCancelToken): void => loreCancelTokenDestroy(token),
 };

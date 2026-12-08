@@ -186,6 +186,7 @@
     LoreScopeIdInternal,
     LoreMetadata,
     LoreBoolean,
+    LoreCancelToken,
     LoreFnResponseCode
   } from "{{ from_path }}";
 {% endmacro %}
@@ -300,6 +301,9 @@
     loreSetCompressionMode,
     loreSetCompressionLevel,
     loreVersion,
+    loreCancelTokenCreate,
+    loreCancel,
+    loreCancelTokenDestroy,
     LoreEventCallbackFunctionInternal,
     LoreEventCallbackConfigInternalStruct,
     loadFunctionsFFI,

@@ -8,6 +8,7 @@ import koffi from "koffi";
 {{ utils.enum_ffi_imports(symbols, "./enums/ffi.js") }}
 
 export const LoreNodeIdType = koffi.alias("lore_node_id_t", "uint32_t");
+export const LoreCancelTokenType = koffi.alias("lore_cancel_token_t", "uint32_t");
 
 {# Export types that have a custom mapping between Lore C types and JS types #}
 {# `string` is declared as `uint8_t*` (not `char*`) so Koffi does not auto-decode it
